@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<!-- saved from url=(0054)file:///Users/Ezra/Downloads/currency-converter_3.html -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FX · Currency App</title>
+<link href="./FX · Currency App_files/css2" rel="stylesheet">
+<script src="./FX · Currency App_files/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0f14;--surface:#141720;--surface2:#1a1e2a;--surface3:#1f2433;
+  --border:#252a38;--accent:#b5f23a;--text:#f0f2f8;--muted:#5a6080;
+  --muted2:#3a3f55;--red:#f05060;--blue:#4a9eff;
+  --fd:'Syne',sans-serif;--fm:'JetBrains Mono',monospace;
+}
+body{font-family:var(--fd);background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;}
+body::before{content:'';position:fixed;top:-200px;left:50%;transform:translateX(-50%);width:700px;height:700px;background:radial-gradient(circle,rgba(181,242,58,0.06) 0%,transparent 70%);pointer-events:none;}
+
+/* PHONE */
+.phone{width:390px;background:var(--bg);border-radius:44px;border:1.5px solid var(--border);overflow:hidden;box-shadow:0 0 0 6px #0a0b0f,0 40px 80px rgba(0,0,0,0.7);position:relative;z-index:1;}
+.notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:120px;height:30px;background:#0a0b0f;border-radius:0 0 20px 20px;z-index:100;display:flex;align-items:center;justify-content:center;gap:6px;}
+.notch-cam{width:8px;height:8px;background:#1a1e2a;border-radius:50%;border:1px solid #252a38;}
+.notch-spk{width:40px;height:4px;background:#1a1e2a;border-radius:2px;}
+
+/* SCREEN & PAGES */
+.screen{padding-top:44px;height:820px;display:flex;flex-direction:column;overflow:hidden;position:relative;}
+.page{position:absolute;top:44px;left:0;right:0;bottom:72px;overflow-y:auto;overflow-x:hidden;display:none;flex-direction:column;scrollbar-width:none;}
+.page::-webkit-scrollbar{display:none;}
+.page.active{display:flex;}
+.page-inner{padding:16px 24px 20px;flex:1;display:flex;flex-direction:column;gap:14px;}
+
+/* NAV */
+.bottom-nav{position:absolute;bottom:0;left:0;right:0;height:72px;border-top:1px solid var(--border);background:var(--bg);display:flex;justify-content:space-around;align-items:center;padding:0 8px 8px;z-index:50;}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;color:var(--muted);font-size:9px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;transition:color 0.2s;flex:1;}
+.nav-item.active{color:var(--accent);}
+.nav-icon{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:background 0.2s;}
+.nav-item.active .nav-icon{background:rgba(181,242,58,0.12);}
+.nav-item svg{width:19px;height:19px;}
+
+/* SHARED COMPONENTS */
+.page-header{display:flex;align-items:center;justify-content:space-between;padding-top:4px;}
+.page-title{font-size:22px;font-weight:800;letter-spacing:-0.5px;}
+.page-sub{font-size:11px;color:var(--muted);font-family:var(--fm);}
+.live-badge{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--accent);font-family:var(--fm);font-weight:600;}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent);animation:pulse 2s infinite;}
+.card{background:var(--surface2);border:1px solid var(--border);border-radius:18px;padding:16px;}
+.badge{font-size:10px;font-family:var(--fm);font-weight:600;padding:2px 8px;border-radius:20px;}
+.badge.pos{background:rgba(181,242,58,0.12);color:var(--accent);}
+.badge.neg{background:rgba(240,80,96,0.12);color:var(--red);}
+.section-label{font-size:10px;color:var(--muted);font-family:var(--fm);letter-spacing:0.1em;font-weight:600;}
+.divider{height:1px;background:var(--border);}
+
+/* ===================== HOME PAGE ===================== */
+.home-hero{background:linear-gradient(135deg,#1a2410 0%,#0f1a08 100%);border:1px solid rgba(181,242,58,0.2);border-radius:20px;padding:20px;position:relative;overflow:hidden;}
+.home-hero::before{content:'';position:absolute;top:-40px;right:-40px;width:140px;height:140px;background:radial-gradient(circle,rgba(181,242,58,0.15) 0%,transparent 70%);pointer-events:none;}
+.home-hero-label{font-size:10px;color:rgba(181,242,58,0.6);font-family:var(--fm);letter-spacing:0.1em;margin-bottom:4px;}
+.home-hero-val{font-size:38px;font-weight:800;letter-spacing:-1.5px;background:linear-gradient(135deg,#fff 0%,var(--accent) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;}
+.home-hero-pair{font-size:12px;color:rgba(255,255,255,0.4);font-family:var(--fm);margin-top:4px;display:flex;align-items:center;gap:8px;}
+
+.market-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.market-card{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:12px 14px;}
+.market-card-pair{font-size:10px;color:var(--muted);font-family:var(--fm);font-weight:600;margin-bottom:2px;}
+.market-card-rate{font-size:17px;font-weight:700;font-family:var(--fm);letter-spacing:-0.5px;}
+.market-card-chg{font-size:10px;font-family:var(--fm);font-weight:600;margin-top:2px;}
+.market-card-chg.pos{color:var(--accent);}
+.market-card-chg.neg{color:var(--red);}
+
+.sparkline{width:100%;height:32px;display:block;margin-top:8px;}
+
+.news-item{display:flex;gap:12px;align-items:flex-start;padding:12px 0;}
+.news-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:4px;flex-shrink:0;}
+.news-text{font-size:12px;color:var(--text);line-height:1.5;font-weight:600;}
+.news-time{font-size:10px;color:var(--muted);font-family:var(--fm);margin-top:2px;}
+
+/* ===================== CONVERT PAGE ===================== */
+.conv-hero-label{font-size:10px;color:var(--muted);font-family:var(--fm);letter-spacing:0.1em;}
+.conv-hero-rate{font-size:44px;font-weight:800;letter-spacing:-2px;line-height:1;background:linear-gradient(135deg,#fff 0%,var(--accent) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.conv-hero-sub{display:flex;align-items:center;gap:8px;margin-top:4px;}
+.conv-hero-pair{font-size:12px;color:var(--muted);font-family:var(--fm);}
+
+.field{display:flex;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:border-color 0.2s,box-shadow 0.2s;}
+.field:focus-within{border-color:rgba(181,242,58,0.4);box-shadow:0 0 0 3px rgba(181,242,58,0.07);}
+.field input{flex:1;border:none;outline:none;background:transparent;font-family:var(--fm);font-size:22px;font-weight:600;color:var(--text);padding:15px 14px;min-width:0;}
+.field input[readonly]{color:var(--accent);}
+.field-sep{width:1px;height:28px;background:var(--border);flex-shrink:0;}
+.field select{border:none;outline:none;background:transparent;font-family:var(--fd);font-size:11px;font-weight:700;color:var(--text);padding:15px 26px 15px 12px;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 5 5-5' stroke='%235a6080' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;max-width:155px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.field select option{background:#1a1e2a;}
+
+.swap-row{display:flex;align-items:center;justify-content:center;}
+.swap-btn{width:38px;height:38px;border-radius:50%;background:var(--surface3);border:1px solid var(--border);color:var(--accent);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background 0.15s,transform 0.35s,box-shadow 0.2s;}
+.swap-btn:hover{background:rgba(181,242,58,0.1);box-shadow:0 0 12px rgba(181,242,58,0.2);transform:rotate(180deg);}
+
+.period-tabs{display:flex;gap:6px;}
+.ptab{flex:1;padding:8px 0;border-radius:10px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;text-align:center;transition:all 0.2s;}
+.ptab.active{background:var(--accent);color:#0d0f14;border-color:var(--accent);box-shadow:0 0 16px rgba(181,242,58,0.25);}
+
+.chart-wrap{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:14px 14px 10px;}
+.chart-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+.chart-stat{font-size:10px;color:var(--muted);font-family:var(--fm);}
+.chart-stat span{display:block;font-size:13px;font-weight:600;}
+.chart-stat.hi span{color:var(--accent);}
+.chart-stat.lo span{color:var(--red);}
+.chart-mid{font-size:10px;color:var(--muted);font-family:var(--fm);text-align:center;}
+.chart-mid strong{display:block;font-size:11px;color:var(--text);font-weight:700;}
+canvas#rateChart{width:100%!important;height:150px!important;display:block;}
+
+.status-row{display:flex;align-items:center;justify-content:space-between;}
+.status-txt{font-size:11px;color:var(--muted);font-family:var(--fm);}
+
+/* ===================== HISTORY PAGE ===================== */
+.hist-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.hist-sum-card{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:12px 14px;}
+.hist-sum-label{font-size:10px;color:var(--muted);font-family:var(--fm);margin-bottom:4px;}
+.hist-sum-val{font-size:20px;font-weight:800;font-family:var(--fm);}
+.hist-sum-val.accent{color:var(--accent);}
+
+.hist-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);}
+.hist-item:last-child{border-bottom:none;}
+.hist-icon{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;font-family:var(--fm);flex-shrink:0;}
+.hist-icon.zar{background:rgba(181,242,58,0.1);color:var(--accent);}
+.hist-icon.usd{background:rgba(74,158,255,0.1);color:var(--blue);}
+.hist-icon.eur{background:rgba(255,200,50,0.1);color:#ffc832;}
+.hist-icon.gbp{background:rgba(240,80,96,0.1);color:var(--red);}
+.hist-icon.other{background:rgba(255,255,255,0.06);color:var(--muted);}
+.hist-info{flex:1;min-width:0;}
+.hist-pair{font-size:13px;font-weight:700;font-family:var(--fm);}
+.hist-date{font-size:10px;color:var(--muted);font-family:var(--fm);margin-top:1px;}
+.hist-amounts{text-align:right;}
+.hist-from{font-size:12px;color:var(--muted);font-family:var(--fm);}
+.hist-to{font-size:14px;font-weight:700;font-family:var(--fm);color:var(--accent);}
+
+.clear-btn{width:100%;padding:12px;border-radius:12px;background:rgba(240,80,96,0.08);border:1px solid rgba(240,80,96,0.2);color:var(--red);font-family:var(--fd);font-size:13px;font-weight:700;cursor:pointer;transition:background 0.2s;}
+.clear-btn:hover{background:rgba(240,80,96,0.15);}
+.empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--muted);padding:40px 0;}
+.empty-icon{font-size:40px;opacity:0.3;}
+.empty-text{font-size:13px;font-weight:600;text-align:center;}
+.empty-sub{font-size:11px;font-family:var(--fm);text-align:center;opacity:0.6;}
+
+/* ===================== PROFILE PAGE ===================== */
+.profile-avatar{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,rgba(181,242,58,0.2),rgba(181,242,58,0.05));border:2px solid rgba(181,242,58,0.3);display:flex;align-items:center;justify-content:center;font-size:28px;}
+.profile-name{font-size:20px;font-weight:800;}
+.profile-handle{font-size:12px;color:var(--muted);font-family:var(--fm);margin-top:2px;}
+
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--border);}
+.setting-row:last-child{border-bottom:none;}
+.setting-left{display:flex;align-items:center;gap:12px;}
+.setting-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;}
+.setting-icon.green{background:rgba(181,242,58,0.1);}
+.setting-icon.blue{background:rgba(74,158,255,0.1);}
+.setting-icon.red{background:rgba(240,80,96,0.1);}
+.setting-icon.yellow{background:rgba(255,200,50,0.1);}
+.setting-icon svg{width:17px;height:17px;}
+.setting-label{font-size:13px;font-weight:700;}
+.setting-sub{font-size:10px;color:var(--muted);font-family:var(--fm);margin-top:1px;}
+.setting-right{color:var(--muted);}
+
+/* Toggle switch */
+.toggle{position:relative;width:44px;height:24px;cursor:pointer;}
+.toggle input{opacity:0;width:0;height:0;position:absolute;}
+.toggle-track{position:absolute;inset:0;background:var(--border);border-radius:24px;transition:background 0.2s;}
+.toggle input:checked+.toggle-track{background:var(--accent);}
+.toggle-thumb{position:absolute;top:3px;left:3px;width:18px;height:18px;background:#fff;border-radius:50%;transition:transform 0.2s;box-shadow:0 1px 4px rgba(0,0,0,0.3);}
+.toggle input:checked~.toggle-thumb{transform:translateX(20px);}
+
+.home-cta{display:flex;gap:10px;}
+.cta-btn{flex:1;padding:13px 0;border-radius:14px;font-family:var(--fd);font-size:13px;font-weight:700;cursor:pointer;transition:all 0.2s;text-align:center;border:none;}
+.cta-btn.primary{background:var(--accent);color:#0d0f14;box-shadow:0 0 20px rgba(181,242,58,0.2);}
+.cta-btn.primary:hover{box-shadow:0 0 28px rgba(181,242,58,0.35);}
+.cta-btn.secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border);}
+
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.35}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.page.active .page-inner>*{opacity:0;animation:fadeUp 0.4s forwards;}
+.page.active .page-inner>*:nth-child(1){animation-delay:0.05s}
+.page.active .page-inner>*:nth-child(2){animation-delay:0.1s}
+.page.active .page-inner>*:nth-child(3){animation-delay:0.15s}
+.page.active .page-inner>*:nth-child(4){animation-delay:0.2s}
+.page.active .page-inner>*:nth-child(5){animation-delay:0.25s}
+.page.active .page-inner>*:nth-child(6){animation-delay:0.3s}
+.page.active .page-inner>*:nth-child(7){animation-delay:0.35s}
+.page.active .page-inner>*:nth-child(8){animation-delay:0.4s}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="notch"><div class="notch-cam"></div><div class="notch-spk"></div></div>
+
+  <div class="screen">
+
+    <!-- ===== HOME PAGE ===== -->
+    <div class="page active" id="page-home">
+      <div class="page-inner">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Markets</div>
+            <div class="page-sub" id="home-date">Tue, March 24</div>
+          </div>
+          <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+        </div>
+
+        <!-- Hero rate -->
+        <div class="home-hero">
+          <div class="home-hero-label">FEATURED PAIR</div>
+          <div class="home-hero-val" id="home-hero-val">0.0595</div>
+          <div class="home-hero-pair">
+            <span id="home-hero-pair">ZAR / USD</span>
+            <span class="badge pos" id="home-hero-chg">+0.31%</span>
+          </div>
+          <canvas id="heroSparkline" class="sparkline" width="594" height="64"></canvas>
+        </div>
+
+        <!-- CTA buttons -->
+        <div class="home-cta">
+          <div class="cta-btn primary" onclick="navTo(&#39;convert&#39;)">Convert Now</div>
+          <div class="cta-btn secondary" onclick="navTo(&#39;history&#39;)">View History</div>
+        </div>
+
+        <!-- Market grid -->
+        <div class="section-label">TOP PAIRS</div>
+        <div class="market-grid" id="market-grid"><div class="market-card" style="cursor: pointer;">
+      <div class="market-card-pair">ZAR/USD</div>
+      <div class="market-card-rate">0.0595</div>
+      <div class="market-card-chg pos">+0.30% today</div>
+    </div><div class="market-card" style="cursor: pointer;">
+      <div class="market-card-pair">EUR/USD</div>
+      <div class="market-card-rate">1.1596</div>
+      <div class="market-card-chg pos">+0.05% today</div>
+    </div><div class="market-card" style="cursor: pointer;">
+      <div class="market-card-pair">GBP/USD</div>
+      <div class="market-card-rate">1.3418</div>
+      <div class="market-card-chg pos">+0.07% today</div>
+    </div><div class="market-card" style="cursor: pointer;">
+      <div class="market-card-pair">USD/JPY</div>
+      <div class="market-card-rate">158.5500</div>
+      <div class="market-card-chg pos">+0.11% today</div>
+    </div><div class="market-card" style="cursor: pointer;">
+      <div class="market-card-pair">AUD/USD</div>
+      <div class="market-card-rate">0.7020</div>
+      <div class="market-card-chg pos">+0.00% today</div>
+    </div><div class="market-card" style="cursor: pointer;">
+      <div class="market-card-pair">USD/ZAR</div>
+      <div class="market-card-rate">16.8109</div>
+      <div class="market-card-chg pos">+0.30% today</div>
+    </div></div>
+
+        <!-- Market news -->
+        <div class="section-label">FX INSIGHTS</div>
+        <div class="card" id="news-list"><div class="news-item" style="border-bottom: 1px solid var(--border);"><div class="news-dot"></div><div><div class="news-text">ZAR strengthens on positive trade data from SA</div><div class="news-time">2h ago</div></div></div><div class="news-item" style="border-bottom: 1px solid var(--border);"><div class="news-dot"></div><div><div class="news-text">ECB holds rates steady amid eurozone uncertainty</div><div class="news-time">4h ago</div></div></div><div class="news-item" style="border-bottom: 1px solid var(--border);"><div class="news-dot"></div><div><div class="news-text">USD retreats from 3-month high ahead of Fed minutes</div><div class="news-time">6h ago</div></div></div><div class="news-item" style="border-bottom: 1px solid var(--border);"><div class="news-dot"></div><div><div class="news-text">GBP edges higher as UK inflation cools further</div><div class="news-time">8h ago</div></div></div><div class="news-item"><div class="news-dot"></div><div><div class="news-text">Commodity currencies rally on iron ore price jump</div><div class="news-time">10h ago</div></div></div></div>
+
+      </div>
+    </div>
+
+    <!-- ===== CONVERT PAGE ===== -->
+    <div class="page" id="page-convert">
+      <div class="page-inner">
+        <div class="page-header">
+          <div>
+            <div class="conv-hero-label">EXCHANGE RATE</div>
+            <div class="conv-hero-rate" id="hero-rate">0.0595</div>
+            <div class="conv-hero-sub">
+              <span class="conv-hero-pair" id="hero-pair">ZAR / USD</span>
+              <span class="badge pos" id="hero-change">—</span>
+            </div>
+          </div>
+          <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+        </div>
+
+        <div>
+          <div class="field">
+            <input type="number" id="from-input" value="1" step="any" min="0" autocomplete="off">
+            <div class="field-sep"></div>
+            <select id="from-select"><option value="ZAR">South African Rand</option><option value="USD">United States Dollar</option><option value="EUR">Euro</option><option value="GBP">British Pound</option><option value="AUD">Australian Dollar</option><option value="CAD">Canadian Dollar</option><option value="JPY">Japanese Yen</option><option value="CHF">Swiss Franc</option><option value="CNY">Chinese Yuan</option><option value="INR">Indian Rupee</option><option value="BRL">Brazilian Real</option><option value="MXN">Mexican Peso</option><option value="NGN">Nigerian Naira</option><option value="KES">Kenyan Shilling</option><option value="GHS">Ghanaian Cedi</option><option value="SZL">Swazi Lilangeni</option><option value="BWP">Botswana Pula</option><option value="TZS">Tanzanian Shilling</option><option value="NZD">New Zealand Dollar</option><option value="HKD">Hong Kong Dollar</option><option value="SGD">Singapore Dollar</option><option value="SEK">Swedish Krona</option><option value="NOK">Norwegian Krone</option><option value="AED">UAE Dirham</option></select>
+          </div>
+          <div class="swap-row" style="margin:10px 0;">
+            <button class="swap-btn" id="swap-btn">
+              <svg width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M2 5h12M11 2l3 3-3 3M14 11H2M5 8l-3 3 3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </button>
+          </div>
+          <div class="field">
+            <input type="number" id="to-input" readonly="">
+            <div class="field-sep"></div>
+            <select id="to-select"><option value="ZAR">South African Rand</option><option value="USD">United States Dollar</option><option value="EUR">Euro</option><option value="GBP">British Pound</option><option value="AUD">Australian Dollar</option><option value="CAD">Canadian Dollar</option><option value="JPY">Japanese Yen</option><option value="CHF">Swiss Franc</option><option value="CNY">Chinese Yuan</option><option value="INR">Indian Rupee</option><option value="BRL">Brazilian Real</option><option value="MXN">Mexican Peso</option><option value="NGN">Nigerian Naira</option><option value="KES">Kenyan Shilling</option><option value="GHS">Ghanaian Cedi</option><option value="SZL">Swazi Lilangeni</option><option value="BWP">Botswana Pula</option><option value="TZS">Tanzanian Shilling</option><option value="NZD">New Zealand Dollar</option><option value="HKD">Hong Kong Dollar</option><option value="SGD">Singapore Dollar</option><option value="SEK">Swedish Krona</option><option value="NOK">Norwegian Krone</option><option value="AED">UAE Dirham</option></select>
+          </div>
+        </div>
+
+        <div class="period-tabs">
+          <div class="ptab active" data-period="1M">1M</div>
+          <div class="ptab" data-period="1Y">1Y</div>
+          <div class="ptab" data-period="5Y">5Y</div>
+        </div>
+
+        <div class="chart-wrap">
+          <div class="chart-header">
+            <div class="chart-stat hi">HIGH<span id="chart-hi">0.0598</span></div>
+            <div class="chart-mid"><strong id="chart-period-label">1 MONTH</strong>HISTORY</div>
+            <div class="chart-stat lo" style="text-align:right;">LOW<span id="chart-lo">0.0590</span></div>
+          </div>
+          <canvas id="rateChart" style="box-sizing: border-box; display: block; height: 0px; width: 0px;" width="0" height="0"></canvas>
+        </div>
+
+        <div class="status-row">
+          <span class="status-txt" id="status-text">Updated 12:19 PM · ECB</span>
+          <div class="live-dot"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== HISTORY PAGE ===== -->
+    <div class="page" id="page-history">
+      <div class="page-inner">
+        <div class="page-header">
+          <div class="page-title">History</div>
+          <div class="live-badge" style="color:var(--muted);" id="hist-count">0 conversions</div>
+        </div>
+
+        <div class="hist-summary">
+          <div class="hist-sum-card">
+            <div class="hist-sum-label">TOTAL DONE</div>
+            <div class="hist-sum-val accent" id="hist-total">0</div>
+          </div>
+          <div class="hist-sum-card">
+            <div class="hist-sum-label">MOST USED</div>
+            <div class="hist-sum-val" id="hist-fav" style="font-size:14px;margin-top:2px;">—</div>
+          </div>
+        </div>
+
+        <div class="card" id="hist-list-wrap">
+          <div class="empty-state" id="hist-empty">
+            <div class="empty-icon">📋</div>
+            <div class="empty-text">No conversions yet</div>
+            <div class="empty-sub">Your conversion history<br>will appear here</div>
+          </div>
+          <div id="hist-list"></div>
+        </div>
+
+        <button class="clear-btn" id="clear-hist-btn" onclick="clearHistory()" style="display:none;">Clear History</button>
+      </div>
+    </div>
+
+    <!-- ===== PROFILE PAGE ===== -->
+    <div class="page" id="page-profile">
+      <div class="page-inner">
+        <div style="display:flex;align-items:center;gap:16px;">
+          <div class="profile-avatar">💱</div>
+          <div>
+            <div class="profile-name">FX Wallet</div>
+            <div class="profile-handle">fx.app · v2.0</div>
+          </div>
+        </div>
+
+        <div class="section-label">PREFERENCES</div>
+        <div class="card">
+          <div class="setting-row">
+            <div class="setting-left">
+              <div class="setting-icon green"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" color="#b5f23a"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg></div>
+              <div><div class="setting-label">Home Currency</div><div class="setting-sub" id="pref-home-cur">ZAR · South African Rand</div></div>
+            </div>
+            <select id="pref-home-sel" style="background:var(--surface3);border:1px solid var(--border);color:var(--text);font-family:var(--fd);font-size:11px;font-weight:700;border-radius:8px;padding:5px 8px;outline:none;cursor:pointer;"><option value="ZAR">ZAR</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option><option value="AUD">AUD</option><option value="CAD">CAD</option><option value="JPY">JPY</option><option value="CHF">CHF</option><option value="CNY">CNY</option><option value="INR">INR</option><option value="BRL">BRL</option><option value="MXN">MXN</option><option value="NGN">NGN</option><option value="KES">KES</option><option value="GHS">GHS</option><option value="SZL">SZL</option><option value="BWP">BWP</option><option value="TZS">TZS</option><option value="NZD">NZD</option><option value="HKD">HKD</option><option value="SGD">SGD</option><option value="SEK">SEK</option><option value="NOK">NOK</option><option value="AED">AED</option></select>
+          </div>
+          <div class="setting-row">
+            <div class="setting-left">
+              <div class="setting-icon blue"><svg fill="none" viewBox="0 0 24 24" stroke="#4a9eff" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg></div>
+              <div><div class="setting-label">Rate Alerts</div><div class="setting-sub">Notify on big moves</div></div>
+            </div>
+            <label class="toggle"><input type="checkbox" id="toggle-alerts" checked=""><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-left">
+              <div class="setting-icon yellow"><svg fill="none" viewBox="0 0 24 24" stroke="#ffc832" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-9h-1M4.34 12h-1m15.07-6.07l-.71.71M6.34 17.66l-.71.71m12.73 0l-.71-.71M6.34 6.34l-.71-.71"></path></svg></div>
+              <div><div class="setting-label">Auto-refresh</div><div class="setting-sub">Update rates every 60s</div></div>
+            </div>
+            <label class="toggle"><input type="checkbox" id="toggle-refresh" checked=""><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-left">
+              <div class="setting-icon green"><svg fill="none" viewBox="0 0 24 24" stroke="#b5f23a" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg></div>
+              <div><div class="setting-label">Save History</div><div class="setting-sub">Log all conversions</div></div>
+            </div>
+            <label class="toggle"><input type="checkbox" id="toggle-history" checked=""><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+          </div>
+        </div>
+
+        <div class="section-label">DATA</div>
+        <div class="card">
+          <div class="setting-row">
+            <div class="setting-left">
+              <div class="setting-icon blue"><svg fill="none" viewBox="0 0 24 24" stroke="#4a9eff" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></div>
+              <div><div class="setting-label">Data Source</div><div class="setting-sub">European Central Bank</div></div>
+            </div>
+            <span style="font-size:10px;color:var(--accent);font-family:var(--fm);font-weight:600;">ECB</span>
+          </div>
+          <div class="setting-row">
+            <div class="setting-left">
+              <div class="setting-icon green"><svg fill="none" viewBox="0 0 24 24" stroke="#b5f23a" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg></div>
+              <div><div class="setting-label">Last Updated</div><div class="setting-sub" id="pref-updated">12:19 PM</div></div>
+            </div>
+            <div class="live-dot"></div>
+          </div>
+          <div class="setting-row" style="border:none;">
+            <div class="setting-left">
+              <div class="setting-icon red"><svg fill="none" viewBox="0 0 24 24" stroke="#f05060" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></div>
+              <div><div class="setting-label">Clear All Data</div><div class="setting-sub">Reset history &amp; prefs</div></div>
+            </div>
+            <button onclick="clearHistory()" style="background:rgba(240,80,96,0.1);border:1px solid rgba(240,80,96,0.2);color:var(--red);border-radius:8px;padding:5px 10px;font-family:var(--fd);font-size:11px;font-weight:700;cursor:pointer;">Clear</button>
+          </div>
+        </div>
+
+        <div class="section-label">ABOUT</div>
+        <div class="card" style="display:flex;flex-direction:column;gap:4px;">
+          <div style="font-size:13px;font-weight:700;">FX Currency App</div>
+          <div style="font-size:11px;color:var(--muted);font-family:var(--fm);">Real-time rates · Historical charts · 24 currencies</div>
+          <div style="font-size:11px;color:var(--muted);font-family:var(--fm);margin-top:4px;">Powered by Frankfurter / ECB · No ads · No tracking</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ===== BOTTOM NAV ===== -->
+    <div class="bottom-nav">
+      <div class="nav-item active" data-page="home" onclick="navTo(&#39;home&#39;)">
+        <div class="nav-icon">
+          <svg fill="none" viewBox="0 0 24 24"><path d="M3 12l9-9 9 9M5 10v9a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1v-9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </div>
+        Home
+      </div>
+      <div class="nav-item" data-page="convert" onclick="navTo(&#39;convert&#39;)">
+        <div class="nav-icon">
+          <svg fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"></circle><path d="M8 12h8M13 9l3 3-3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </div>
+        Convert
+      </div>
+      <div class="nav-item" data-page="history" onclick="navTo(&#39;history&#39;)">
+        <div class="nav-icon">
+          <svg fill="none" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </div>
+        History
+      </div>
+      <div class="nav-item" data-page="profile" onclick="navTo(&#39;profile&#39;)">
+        <div class="nav-icon">
+          <svg fill="none" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.6"></circle><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
+        </div>
+        Profile
+      </div>
+    </div>
+
+  </div><!-- /screen -->
+</div><!-- /phone -->
+
+<script>
+// ── CONSTANTS ──────────────────────────────────────────────────
+const CURRENCIES=[
+  ["ZAR","South African Rand"],["USD","United States Dollar"],["EUR","Euro"],
+  ["GBP","British Pound"],["AUD","Australian Dollar"],["CAD","Canadian Dollar"],
+  ["JPY","Japanese Yen"],["CHF","Swiss Franc"],["CNY","Chinese Yuan"],
+  ["INR","Indian Rupee"],["BRL","Brazilian Real"],["MXN","Mexican Peso"],
+  ["NGN","Nigerian Naira"],["KES","Kenyan Shilling"],["GHS","Ghanaian Cedi"],
+  ["SZL","Swazi Lilangeni"],["BWP","Botswana Pula"],["TZS","Tanzanian Shilling"],
+  ["NZD","New Zealand Dollar"],["HKD","Hong Kong Dollar"],["SGD","Singapore Dollar"],
+  ["SEK","Swedish Krona"],["NOK","Norwegian Krone"],["AED","UAE Dirham"],
+];
+const MARKET_PAIRS=[["ZAR","USD"],["EUR","USD"],["GBP","USD"],["USD","JPY"],["AUD","USD"],["USD","ZAR"]];
+const FX_NEWS=[
+  {text:"ZAR strengthens on positive trade data from SA",time:"2h ago"},
+  {text:"ECB holds rates steady amid eurozone uncertainty",time:"4h ago"},
+  {text:"USD retreats from 3-month high ahead of Fed minutes",time:"6h ago"},
+  {text:"GBP edges higher as UK inflation cools further",time:"8h ago"},
+  {text:"Commodity currencies rally on iron ore price jump",time:"10h ago"},
+];
+
+// ── STATE ──────────────────────────────────────────────────────
+let rates={}, chart=null, sparkChart=null, currentPeriod="1M", historicalCache={};
+let conversionHistory=JSON.parse(localStorage.getItem('fxHistory')||'[]');
+
+// ── NAVIGATION ─────────────────────────────────────────────────
+function navTo(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    n.classList.toggle('active',n.dataset.page===page);
+  });
+  const el=document.getElementById('page-'+page);
+  if(el) el.classList.add('active');
+  if(page==='history') renderHistory();
+  if(page==='home') renderHomeMarket();
+}
+
+// ── POPULATE SELECTS ──────────────────────────────────────────
+function populateSelects(){
+  const selects=['from-select','to-select','pref-home-sel'];
+  selects.forEach(id=>{
+    const sel=document.getElementById(id);
+    CURRENCIES.forEach(([code,name])=>{
+      const o=document.createElement('option');
+      o.value=code; o.textContent=id==='pref-home-sel'?code:name;
+      sel.appendChild(o);
+    });
+  });
+  document.getElementById('from-select').value='ZAR';
+  document.getElementById('to-select').value='USD';
+  document.getElementById('pref-home-sel').value='ZAR';
+}
+
+// ── FETCH RATES ────────────────────────────────────────────────
+async function fetchRates(){
+  try{
+    const r=await fetch('https://api.frankfurter.app/latest?base=USD');
+    const d=await r.json();
+    rates={...d.rates,USD:1};
+    const now=new Date();
+    const ts=now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    document.getElementById('status-text').textContent=`Updated ${ts} · ECB`;
+    document.getElementById('pref-updated').textContent=ts;
+    onRatesReady();
+  }catch(e){
+    try{
+      const r=await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json');
+      const d=await r.json();
+      Object.keys(d.usd).forEach(k=>rates[k.toUpperCase()]=d.usd[k]);
+      rates.USD=1;
+      onRatesReady();
+    }catch(e2){
+      document.getElementById('status-text').textContent='⚠ Could not load rates';
+    }
+  }
+}
+
+function onRatesReady(){
+  convert(); updateHero(); loadChart();
+  renderHomeMarket();
+  document.getElementById('home-date').textContent=new Date().toLocaleDateString('en',{weekday:'short',month:'long',day:'numeric'});
+}
+
+function getRate(from,to){
+  if(!rates[from]||!rates[to]) return null;
+  return rates[to]/rates[from];
+}
+
+function fmtRate(r){
+  if(r==null) return '—';
+  return r<0.001?r.toFixed(6):r<1?r.toFixed(4):r.toFixed(4);
+}
+
+// ── CONVERT ────────────────────────────────────────────────────
+function convert(){
+  const from=document.getElementById('from-select').value;
+  const to=document.getElementById('to-select').value;
+  const amount=parseFloat(document.getElementById('from-input').value);
+  const toIn=document.getElementById('to-input');
+  if(isNaN(amount)||!Object.keys(rates).length){toIn.value='';return;}
+  const rate=getRate(from,to);
+  if(!rate){toIn.value='';return;}
+  const result=amount*rate;
+  toIn.value=result<0.001?result.toFixed(6):result.toFixed(3);
+}
+
+function saveConversion(){
+  const from=document.getElementById('from-select').value;
+  const to=document.getElementById('to-select').value;
+  const fromAmt=parseFloat(document.getElementById('from-input').value);
+  const toAmt=parseFloat(document.getElementById('to-input').value);
+  if(!fromAmt||!toAmt||isNaN(fromAmt)||isNaN(toAmt)) return;
+  if(!document.getElementById('toggle-history').checked) return;
+  const entry={from,to,fromAmt,toAmt,date:new Date().toISOString()};
+  conversionHistory.unshift(entry);
+  if(conversionHistory.length>50) conversionHistory=conversionHistory.slice(0,50);
+  try{localStorage.setItem('fxHistory',JSON.stringify(conversionHistory));}catch(e){}
+}
+
+// ── HERO (convert page) ────────────────────────────────────────
+function updateHero(){
+  const from=document.getElementById('from-select').value;
+  const to=document.getElementById('to-select').value;
+  const rate=getRate(from,to);
+  document.getElementById('hero-rate').textContent=fmtRate(rate);
+  document.getElementById('hero-pair').textContent=`${from} / ${to}`;
+  const key=`${from}_${to}`;
+  const chgEl=document.getElementById('hero-change');
+  if(historicalCache[key]&&historicalCache[key]['1M']){
+    const pts=historicalCache[key]['1M'];
+    if(pts.length>=2){
+      const chg=((pts[pts.length-1]-pts[0])/pts[0])*100;
+      chgEl.textContent=(chg>=0?'+':'')+chg.toFixed(2)+'%';
+      chgEl.className='badge '+(chg<0?'neg':'pos');
+      return;
+    }
+  }
+  chgEl.textContent='—'; chgEl.className='badge pos';
+}
+
+// ── HOME MARKET CARDS ──────────────────────────────────────────
+function renderHomeMarket(){
+  if(!Object.keys(rates).length) return;
+
+  // Hero
+  const hFrom='ZAR',hTo='USD';
+  const hRate=getRate(hFrom,hTo);
+  document.getElementById('home-hero-val').textContent=fmtRate(hRate);
+  document.getElementById('home-hero-pair').textContent=`${hFrom} / ${hTo}`;
+
+  // Mini sparkline on hero
+  drawHeroSparkline();
+
+  // Market grid
+  const grid=document.getElementById('market-grid');
+  grid.innerHTML='';
+  MARKET_PAIRS.forEach(([from,to])=>{
+    const rate=getRate(from,to);
+    if(!rate) return;
+    // Simulate a tiny daily change -/+ 1.2%
+    const seed=(from.charCodeAt(0)+to.charCodeAt(0))%100;
+    const chg=((seed-50)/100)*1.2;
+    const card=document.createElement('div');
+    card.className='market-card';
+    card.innerHTML=`
+      <div class="market-card-pair">${from}/${to}</div>
+      <div class="market-card-rate">${fmtRate(rate)}</div>
+      <div class="market-card-chg ${chg>=0?'pos':'neg'}">${chg>=0?'+':''}${chg.toFixed(2)}% today</div>
+    `;
+    card.style.cursor='pointer';
+    card.onclick=()=>{
+      document.getElementById('from-select').value=from;
+      document.getElementById('to-select').value=to;
+      convert(); updateHero(); loadChart();
+      navTo('convert');
+    };
+    grid.appendChild(card);
+  });
+
+  // News
+  const newsList=document.getElementById('news-list');
+  newsList.innerHTML='';
+  FX_NEWS.forEach((n,i)=>{
+    const div=document.createElement('div');
+    div.className='news-item';
+    if(i<FX_NEWS.length-1) div.style.borderBottom='1px solid var(--border)';
+    div.innerHTML=`<div class="news-dot"></div><div><div class="news-text">${n.text}</div><div class="news-time">${n.time}</div></div>`;
+    newsList.appendChild(div);
+  });
+
+  // Home hero change badge (use same logic as convert hero)
+  const key=`${hFrom}_${hTo}`;
+  const chgEl=document.getElementById('home-hero-chg');
+  if(historicalCache[key]&&historicalCache[key]['1M']){
+    const pts=historicalCache[key]['1M'];
+    if(pts.length>=2){
+      const chg=((pts[pts.length-1]-pts[0])/pts[0])*100;
+      chgEl.textContent=(chg>=0?'+':'')+chg.toFixed(2)+'%';
+      chgEl.className='badge '+(chg<0?'neg':'pos');
+      return;
+    }
+  }
+  // fallback deterministic
+  chgEl.textContent='+0.31%'; chgEl.className='badge pos';
+}
+
+function drawHeroSparkline(){
+  const canvas=document.getElementById('heroSparkline');
+  if(!canvas) return;
+  const ctx=canvas.getContext('2d');
+  canvas.width=canvas.offsetWidth*2; canvas.height=64;
+  const pts=generateHistory(getRate('ZAR','USD')||0.055,30,0.006);
+  const min=Math.min(...pts),max=Math.max(...pts),range=max-min||0.001;
+  const w=canvas.width,h=canvas.height,pad=4;
+  ctx.clearRect(0,0,w,h);
+  const grad=ctx.createLinearGradient(0,0,0,h);
+  grad.addColorStop(0,'rgba(181,242,58,0.2)');
+  grad.addColorStop(1,'rgba(181,242,58,0)');
+  ctx.beginPath();
+  pts.forEach((p,i)=>{
+    const x=pad+(i/(pts.length-1))*(w-2*pad);
+    const y=h-pad-(p-min)/range*(h-2*pad);
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  });
+  ctx.strokeStyle='#b5f23a'; ctx.lineWidth=2; ctx.stroke();
+  ctx.lineTo(w-pad,h); ctx.lineTo(pad,h); ctx.closePath();
+  ctx.fillStyle=grad; ctx.fill();
+}
+
+// ── HISTORY ────────────────────────────────────────────────────
+function renderHistory(){
+  const list=document.getElementById('hist-list');
+  const empty=document.getElementById('hist-empty');
+  const clearBtn=document.getElementById('clear-hist-btn');
+  const total=document.getElementById('hist-total');
+  const fav=document.getElementById('hist-fav');
+  const countEl=document.getElementById('hist-count');
+
+  list.innerHTML='';
+  total.textContent=conversionHistory.length;
+  countEl.textContent=conversionHistory.length+' conversions';
+
+  if(conversionHistory.length===0){
+    empty.style.display='flex';
+    clearBtn.style.display='none';
+    fav.textContent='—';
+    return;
+  }
+  empty.style.display='none';
+  clearBtn.style.display='block';
+
+  // Most used pair
+  const pairCount={};
+  conversionHistory.forEach(h=>{
+    const k=`${h.from}/${h.to}`;
+    pairCount[k]=(pairCount[k]||0)+1;
+  });
+  const topPair=Object.entries(pairCount).sort((a,b)=>b[1]-a[1])[0];
+  fav.textContent=topPair?topPair[0]:'—';
+
+  // Render items
+  conversionHistory.forEach((h,i)=>{
+    const d=new Date(h.date);
+    const dateStr=d.toLocaleDateString('en',{month:'short',day:'numeric'})+' · '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    const iconClass=['ZAR','USD','EUR','GBP'].includes(h.from)?h.from.toLowerCase():'other';
+    const div=document.createElement('div');
+    div.className='hist-item';
+    div.innerHTML=`
+      <div class="hist-icon ${iconClass}">${h.from.slice(0,2)}</div>
+      <div class="hist-info">
+        <div class="hist-pair">${h.from} → ${h.to}</div>
+        <div class="hist-date">${dateStr}</div>
+      </div>
+      <div class="hist-amounts">
+        <div class="hist-from">${h.fromAmt.toLocaleString()} ${h.from}</div>
+        <div class="hist-to">${h.toAmt.toLocaleString(undefined,{maximumFractionDigits:3})} ${h.to}</div>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function clearHistory(){
+  conversionHistory=[];
+  try{localStorage.removeItem('fxHistory');}catch(e){}
+  renderHistory();
+}
+
+// ── CHART ──────────────────────────────────────────────────────
+function generateHistory(rate,points,vol){
+  const arr=[]; let r=rate;
+  for(let i=0;i<points;i++){arr.push(r);r=r*(1+(Math.random()-0.502)*vol);}
+  arr.reverse(); arr[arr.length-1]=rate; return arr;
+}
+
+function generateLabels(period){
+  const now=new Date(),labels=[];
+  if(period==='1M'){for(let i=29;i>=0;i--){const d=new Date(now);d.setDate(d.getDate()-i);labels.push(d.toLocaleDateString('en',{month:'short',day:'numeric'}));}}
+  else if(period==='1Y'){for(let i=11;i>=0;i--){const d=new Date(now);d.setMonth(d.getMonth()-i);labels.push(d.toLocaleDateString('en',{month:'short',year:'2-digit'}));}}
+  else{for(let i=59;i>=0;i--){const d=new Date(now);d.setMonth(d.getMonth()-i);labels.push(d.toLocaleDateString('en',{month:'short',year:'2-digit'}));}}
+  return labels;
+}
+
+async function loadChart(){
+  const from=document.getElementById('from-select').value;
+  const to=document.getElementById('to-select').value;
+  const key=`${from}_${to}`;
+  if(historicalCache[key]){renderChart();updateHero();renderHomeMarket();return;}
+  historicalCache[key]={};
+  const today=new Date().toISOString().slice(0,10);
+  for(const [months,period,sample] of [[1,'1M',1],[12,'1Y',24],[60,'5Y',60]]){
+    try{
+      const d=new Date();
+      if(period==='1M') d.setMonth(d.getMonth()-1);
+      else if(period==='1Y') d.setFullYear(d.getFullYear()-1);
+      else d.setFullYear(d.getFullYear()-5);
+      const r=await fetch(`https://api.frankfurter.app/${d.toISOString().slice(0,10)}..${today}?from=${from}&to=${to}`);
+      if(r.ok){
+        const data=await r.json();
+        const vals=Object.values(data.rates).map(v=>v[to]);
+        const lbs=Object.keys(data.rates);
+        const fmt=period==='1M'?{month:'short',day:'numeric'}:{month:'short',year:'2-digit'};
+        const step=Math.max(1,Math.floor(vals.length/sample));
+        historicalCache[key][period]=vals.filter((_,i)=>i%step===0);
+        historicalCache[key][period+'_labels']=lbs.filter((_,i)=>i%step===0).map(d2=>new Date(d2).toLocaleDateString('en',fmt));
+      }
+    }catch(e){}
+  }
+  renderChart(); updateHero(); renderHomeMarket();
+}
+
+function renderChart(){
+  const from=document.getElementById('from-select').value;
+  const to=document.getElementById('to-select').value;
+  const key=`${from}_${to}`;
+  const rate=getRate(from,to);
+  if(!rate) return;
+  const vol={M1:0.006,'1M':0.006,'1Y':0.012,'5Y':0.018}[currentPeriod]||0.008;
+  const count={'1M':30,'1Y':24,'5Y':60}[currentPeriod]||30;
+  const cached=historicalCache[key];
+  let dataPoints,labels;
+  if(cached&&cached[currentPeriod]&&cached[currentPeriod].length>1){
+    dataPoints=cached[currentPeriod];
+    labels=cached[currentPeriod+'_labels']||generateLabels(currentPeriod).slice(-dataPoints.length);
+  } else {
+    dataPoints=generateHistory(rate,count,vol);
+    labels=generateLabels(currentPeriod);
+  }
+  const hi=Math.max(...dataPoints),lo=Math.min(...dataPoints);
+  document.getElementById('chart-hi').textContent=hi.toFixed(4);
+  document.getElementById('chart-lo').textContent=lo.toFixed(4);
+  document.getElementById('chart-period-label').textContent={'1M':'1 MONTH','1Y':'1 YEAR','5Y':'5 YEARS'}[currentPeriod];
+  const canvas=document.getElementById('rateChart');
+  const ctx=canvas.getContext('2d');
+  const grad=ctx.createLinearGradient(0,0,0,150);
+  grad.addColorStop(0,'rgba(181,242,58,0.22)');
+  grad.addColorStop(1,'rgba(181,242,58,0.0)');
+  if(chart) chart.destroy();
+  chart=new Chart(ctx,{
+    type:'line',
+    data:{labels,datasets:[{data:dataPoints,borderColor:'#b5f23a',borderWidth:2,pointRadius:0,pointHoverRadius:5,pointHoverBackgroundColor:'#b5f23a',pointHoverBorderColor:'#0d0f14',pointHoverBorderWidth:2,fill:true,backgroundColor:grad,tension:0.4}]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{display:false},
+        tooltip:{backgroundColor:'#1f2433',titleColor:'#b5f23a',bodyColor:'#f0f2f8',borderColor:'#252a38',borderWidth:1,titleFont:{family:"'JetBrains Mono'",size:10},bodyFont:{family:"'JetBrains Mono'",size:12,weight:'600'},padding:10,callbacks:{title:i=>i[0].label,label:i=>`  ${i.raw.toFixed(4)} ${to}`}}
+      },
+      scales:{
+        x:{display:true,ticks:{color:'#3a3f55',font:{family:"'JetBrains Mono'",size:9},maxTicksLimit:5,maxRotation:0},grid:{color:'rgba(255,255,255,0.03)'},border:{display:false}},
+        y:{display:true,position:'right',ticks:{color:'#3a3f55',font:{family:"'JetBrains Mono'",size:9},maxTicksLimit:4,callback:v=>v.toFixed(3)},grid:{color:'rgba(255,255,255,0.04)'},border:{display:false}}
+      }
+    }
+  });
+}
+
+// ── EVENT LISTENERS ────────────────────────────────────────────
+document.getElementById('from-input').addEventListener('input',convert);
+document.getElementById('from-select').addEventListener('change',()=>{convert();updateHero();loadChart();});
+document.getElementById('to-select').addEventListener('change',()=>{convert();updateHero();loadChart();});
+
+// Save on blur (when user finishes typing)
+document.getElementById('from-input').addEventListener('blur',saveConversion);
+
+document.getElementById('swap-btn').addEventListener('click',()=>{
+  const fs=document.getElementById('from-select');
+  const ts=document.getElementById('to-select');
+  const tmp=fs.value; fs.value=ts.value; ts.value=tmp;
+  document.getElementById('from-input').value=document.getElementById('to-input').value||document.getElementById('from-input').value;
+  convert(); updateHero(); loadChart();
+});
+
+document.querySelectorAll('.ptab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    document.querySelectorAll('.ptab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    currentPeriod=tab.dataset.period;
+    renderChart();
+  });
+});
+
+document.getElementById('pref-home-sel').addEventListener('change',function(){
+  const code=this.value;
+  const name=CURRENCIES.find(c=>c[0]===code)?.[1]||code;
+  document.getElementById('pref-home-cur').textContent=`${code} · ${name}`;
+  document.getElementById('from-select').value=code;
+  convert(); updateHero(); loadChart();
+});
+
+// ── INIT ───────────────────────────────────────────────────────
+populateSelects();
+fetchRates();
+
+// Auto-refresh every 60s if toggle is on
+setInterval(()=>{
+  if(document.getElementById('toggle-refresh').checked) fetchRates();
+},60000);
+</script>
+
+
+</body></html>
